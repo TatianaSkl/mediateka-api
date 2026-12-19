@@ -5,6 +5,7 @@ Local REST API for personal media lists. Feature folders in `src/` follow `*.rou
 ## Docs
 
 - `PRD.md`: product rules and open questions. Read it before you change how media items, statuses, ratings or auth behave, and before you add a feature.
+- `ROADMAP.md`: planned tasks in priority order. Read it when you choose the next task or plan new work.
 
 ## Reuse before you write
 
