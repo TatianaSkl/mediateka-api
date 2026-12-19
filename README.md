@@ -43,6 +43,18 @@ Stack: Node.js 24, Express 5, Prisma 7 with SQLite, Zod 4.
 
 The demo user has 44 media items.
 
+## API documentation
+
+With the server running, open `http://localhost:3000/docs`. The page shows every endpoint and can send real requests ("Try it out"). Requests that create, update or delete can change real data in `dev.db`.
+
+To log in from the page:
+
+1. Open `POST /auth/login`, select "Try it out" and keep the demo user in the body.
+2. Select "Execute". The browser keeps the session cookie.
+3. Use the `/media` endpoints. To log out, call `POST /auth/logout`.
+
+The demo user exists after `npm run db:reset` loads the demo data. The description itself is at `http://localhost:3000/docs/openapi.yaml` (OpenAPI 3.0.3), for tools such as Postman. The page works offline.
+
 ## Try it with curl
 
 The API uses a session cookie. Log in and save the cookie to `cookies.txt`:

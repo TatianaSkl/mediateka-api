@@ -20,7 +20,7 @@ Done when:
 6. Each query and path parameter has its type, whether it is required, its allowed values, its limits and its default value, where these exist.
 7. A `400` response requires both `message` and `errors`. The description has two `400` examples: a field validation error, and a malformed JSON body with `errors.body`.
 8. `401`, `404`, `409` and `500` responses have a body with `message` only.
-9. `500 "Internal server error"` and `404 "Route not found"` (an unknown address) are described once, in a shared section. Each endpoint that can return its own `404` (such as `404 "Media item not found"`) describes it in that endpoint.
+9. `500 "Internal server error"` and `404 "Route not found"` (an unknown address) are described once, in a shared section. Each endpoint that can return its own `404` (such as `404 "Media item not found"`) describes it in that endpoint. The `400` for a body that the server cannot parse as JSON is also described once, in the shared section; only endpoints that take a request body list it as well.
 10. The description tells the reader that requests sent from the docs page can change real data in the database the server uses.
 11. The description has instructions for logging in with the demo user from the docs page. They say that this account exists in a database loaded with the demo data (the seed).
 

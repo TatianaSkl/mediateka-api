@@ -6,6 +6,7 @@ Local REST API for personal media lists. Feature folders in `src/` follow `*.rou
 
 - `PRD.md`: product rules and open questions. Read it before you change how media items, statuses, ratings or auth behave, and before you add a feature.
 - `ROADMAP.md`: planned tasks in priority order. Read it when you choose the next task or plan new work.
+- `docs/openapi.yaml`: the OpenAPI description of every `/auth` and `/media` endpoint, served at `/docs`. Read it before you add, change or remove an endpoint, and update it in the same change as the endpoint.
 - `specs/`: one agreed spec per feature. Read the feature's spec before you plan, build or review it.
 
 ## Reuse before you write
