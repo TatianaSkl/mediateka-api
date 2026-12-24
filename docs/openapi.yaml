@@ -210,6 +210,16 @@ paths:
       description: |
         Returns one page of the user's own items, newest first.
         A page after the last one returns an empty `items` list.
+
+        With `sort=rating`, items are ordered by rating in the `order`
+        direction. Items without a rating come last in both directions.
+        Items with the same rating, and items without a rating, are newest
+        first. The status filter applies before sorting, and pagination after
+        it. Sorting does not change `totalItems` or `totalPages`.
+
+        `sort` and `order` give `400` when a value is not allowed, is empty,
+        has another letter case or is given more than once, and when `order`
+        is given without `sort=rating`.
       parameters:
         - name: status
           in: query
@@ -234,6 +244,24 @@ paths:
             minimum: 1
             maximum: 100
             default: 20
+        - name: sort
+          in: query
+          required: false
+          description: |
+            Sort by rating. Without it, items are newest first.
+          schema:
+            type: string
+            enum: [rating]
+        - name: order
+          in: query
+          required: false
+          description: |
+            Sort direction: `desc` is rating 5 to 1, `asc` is rating 1 to 5.
+            Allowed only with `sort=rating`. Without it, `sort=rating` uses
+            `desc`.
+          schema:
+            type: string
+            enum: [asc, desc]
       responses:
         "200":
           description: One page of items.

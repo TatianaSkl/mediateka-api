@@ -28,11 +28,25 @@ export const updateMediaSchema = z
     when: (payload) => payload.issues.length === 0,
   });
 
-export const listMediaQuerySchema = z.object({
-  status: mediaStatusSchema.optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  perPage: z.coerce.number().int().min(1).max(100).default(20),
-});
+const sortOrderSchema = z.enum(["asc", "desc"]);
+
+export const listMediaQuerySchema = z
+  .object({
+    status: mediaStatusSchema.optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    perPage: z.coerce.number().int().min(1).max(100).default(20),
+    sort: z.literal("rating").optional(),
+    order: sortOrderSchema.optional(),
+  })
+  .refine((query) => query.order === undefined || query.sort === "rating", {
+    error: "Requires sort=rating",
+    path: ["order"],
+    // Run even when other parameters are invalid, so that an invalid `sort`
+    // and this error are reported together. Skip when `order` itself is
+    // invalid: its own error is enough.
+    when: (payload) =>
+      z.object({ order: sortOrderSchema }).safeParse(payload.value).success,
+  });
 
 export const mediaIdParamsSchema = z.object({
   id: z.coerce.number().int().min(1).max(2147483647),
