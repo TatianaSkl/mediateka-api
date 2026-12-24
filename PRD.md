@@ -4,6 +4,7 @@ Each statement is marked by its source:
 
 - **[confirmed]**: confirmed by the customer on 2026-12-19.
 - **[code]**: current behavior found in the code. Not confirmed as a requirement.
+- **[spec]**: agreed with the customer in a feature spec in `specs/`. The spec is the source of the details.
 
 ## Product
 
@@ -27,14 +28,23 @@ Media items (**[code]**):
 - Read one item.
 - Update an item.
 - Delete an item.
-- List the user's own items, newest first, with an optional status filter and pagination.
+- List the user's own items, newest first by default, with an optional status filter and pagination.
 - Each item has a title, a type (`book`, `movie`, `series` or `game`), a status (`planned`, `in_progress` or `completed`), a rating and a completion date.
+
+Media list options (**[spec]**):
+
+- Filter the list by one type: `book`, `movie`, `series` or `game`. The type filter works together with the status filter, sorting and pagination. See `specs/filter-by-type.md`.
+- Sort the list by rating, highest first by default or lowest first. Items without a rating come last. See `specs/sort-by-rating.md`.
+
+API documentation (**[spec]**):
+
+- The OpenAPI description of the API is in `docs/openapi.yaml`. The server shows it as a Swagger UI page at `/docs`, where a user can try the requests. See `specs/api-docs.md`.
 
 Scope:
 
-- **[confirmed]** There are no other features.
+- **[confirmed]** There are no features other than those listed in this section.
 - **[confirmed]** These are out of scope: password change, password reset, account deletion and email verification.
-- **[confirmed]** No new features at this stage. Future tasks will be discussed separately.
+- **[confirmed]** Future tasks will be discussed separately.
 
 ## Business rules
 

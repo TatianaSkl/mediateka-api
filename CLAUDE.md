@@ -1,6 +1,6 @@
 # mediateka-api
 
-Local REST API for personal media lists. Feature folders in `src/` follow `*.router.ts` → `*.controller.ts` → `*.service.ts`, with Zod schemas in `*.schema.ts`. Services call `prisma` directly.
+Local REST API for personal media lists. The feature folders `src/auth/` and `src/media/` follow `*.router.ts` → `*.controller.ts` → `*.service.ts`, with Zod schemas in `*.schema.ts`. Services call `prisma` directly. `src/docs/` has only `docs.router.ts`: it serves the Swagger UI page and `docs/openapi.yaml` at `/docs`.
 
 ## Docs
 
@@ -35,13 +35,13 @@ Local REST API for personal media lists. Feature folders in `src/` follow `*.rou
 
 ## Checks
 
-Run all three after a change. All passed on 2026-12-19.
+Run all three after a change. All passed on 2026-12-24.
 
 - `npm run lint`
 - `npm run typecheck`
 - `npm run format:check`
 
-`npm test` is not in this list because it has not been run or verified. Its global setup deletes `test.db` and runs `prisma migrate deploy` (`vitest.global-setup.ts:7-11`), so it changes files and a database. Ask the user before you run it.
+`npm test` passed its last run: 100 of 100 tests. Ask the user before you run it: its global setup deletes and recreates `test.db` and runs `prisma migrate deploy` (`vitest.global-setup.ts:7-11`), so it changes files and a database.
 
 ## Pitfalls
 
