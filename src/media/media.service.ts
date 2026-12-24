@@ -6,6 +6,7 @@ import type {
   CreateMediaInput,
   ListMediaQuery,
   MediaStatusValue,
+  MediaTypeValue,
   UpdateMediaInput,
 } from "./media.schema.ts";
 
@@ -27,6 +28,7 @@ export type MediaItem = Prisma.MediaItemGetPayload<{
 }>;
 
 type ListParams = {
+  type?: MediaTypeValue;
   status?: MediaStatusValue;
   page: number;
   perPage: number;
@@ -44,9 +46,9 @@ type MediaPage = {
 
 export async function list(
   userId: number,
-  { status, page, perPage, sort, order = "desc" }: ListParams,
+  { type, status, page, perPage, sort, order = "desc" }: ListParams,
 ): Promise<MediaPage> {
-  const where = { userId, status };
+  const where = { userId, type, status };
   const newestFirst: Prisma.MediaItemOrderByWithRelationInput[] = [
     { createdAt: "desc" },
     { id: "desc" },

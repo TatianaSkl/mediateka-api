@@ -22,7 +22,7 @@ Done when:
 5. `type` works together with `status`, `sort`, `order`, `page` and `perPage` in any valid combination in one request.
 6. `type` and `status` together keep only the items that match both. For example, `type=book&status=completed` returns only completed books.
 7. The filters apply first. The filtered list is then sorted. Pagination applies last.
-8. `totalItems` and `totalPages` count every item that matches the filters, before pagination.
+8. `totalItems` counts all items that match the filters, before pagination, and `totalPages` is calculated from that count and `perPage`.
 9. Sorting by rating orders the filtered list by the rules in `specs/sort-by-rating.md`.
 
 ### Invalid type
@@ -45,7 +45,7 @@ Done when:
 - A page after the last one returns `200` with an empty `items` list. `totalItems` and `totalPages` keep their real values for the whole filtered list.
 - Other users' items of the same type change neither the results nor the counts.
 - A request without a valid session gets `401`, whether `type` is valid or not.
-- The database can hold an item with a type outside the four allowed values. With any valid `type` filter, that item is not in the results. Without `type`, the list shows it as today.
+- The database can hold an item with a type outside the four allowed values. With any valid `type` filter, that item is not in the results. Without `type`, the behavior remains unchanged: if the server attempts to read an item with an unknown type, the request returns `500`.
 
 ## Out of scope
 

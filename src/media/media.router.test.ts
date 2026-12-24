@@ -394,6 +394,314 @@ describe("GET /media sorted by rating", () => {
   });
 });
 
+describe("GET /media filtered by type", () => {
+  type ValidationErrorBody = {
+    message: string;
+    errors: Record<string, string[]>;
+  };
+
+  type SeedItem = {
+    title: string;
+    type: "book" | "movie" | "series" | "game";
+    status: "planned" | "in_progress" | "completed";
+    rating?: number;
+    createdAt: string;
+  };
+
+  // Writes items directly, so that tests control `createdAt`.
+  async function seed(email: string, items: SeedItem[]): Promise<void> {
+    const user = await prisma.user.findUniqueOrThrow({ where: { email } });
+    for (const { title, type, status, rating, createdAt } of items) {
+      await prisma.mediaItem.create({
+        data: {
+          title,
+          type,
+          status,
+          rating: rating ?? null,
+          createdAt: new Date(createdAt),
+          userId: user.id,
+        },
+      });
+    }
+  }
+
+  function titles(res: { body: { items: { title: string }[] } }): string[] {
+    return res.body.items.map((item) => item.title);
+  }
+
+  beforeEach(async () => {
+    await seed("user@example.com", [
+      {
+        title: "Book five",
+        type: "book",
+        status: "completed",
+        rating: 5,
+        createdAt: "2026-01-01",
+      },
+      {
+        title: "Book unrated",
+        type: "book",
+        status: "completed",
+        createdAt: "2026-01-02",
+      },
+      {
+        title: "Book one",
+        type: "book",
+        status: "completed",
+        rating: 1,
+        createdAt: "2026-01-03",
+      },
+      {
+        title: "Book planned",
+        type: "book",
+        status: "planned",
+        createdAt: "2026-01-04",
+      },
+      {
+        title: "Book three",
+        type: "book",
+        status: "completed",
+        rating: 3,
+        createdAt: "2026-01-05",
+      },
+      {
+        title: "Movie",
+        type: "movie",
+        status: "completed",
+        rating: 4,
+        createdAt: "2026-01-06",
+      },
+      {
+        title: "Series",
+        type: "series",
+        status: "in_progress",
+        createdAt: "2026-01-07",
+      },
+      {
+        title: "Game",
+        type: "game",
+        status: "planned",
+        createdAt: "2026-01-08",
+      },
+    ]);
+
+    await request(app)
+      .post("/auth/register")
+      .send({ email: "other@example.com", password: "password123" });
+    await seed("other@example.com", [
+      {
+        title: "Other game",
+        type: "game",
+        status: "planned",
+        createdAt: "2026-01-09",
+      },
+    ]);
+  });
+
+  it.each([
+    [
+      "book",
+      ["Book three", "Book planned", "Book one", "Book unrated", "Book five"],
+    ],
+    ["movie", ["Movie"]],
+    ["series", ["Series"]],
+    ["game", ["Game"]],
+  ])(
+    "lists only the user's items of type %s, newest first",
+    async (type, expected) => {
+      const res = await agent.get(`/media?type=${type}`);
+
+      expect(res.status).toBe(200);
+      expect(titles(res)).toEqual(expected);
+      expect(res.body).toMatchObject({
+        totalItems: expected.length,
+        totalPages: 1,
+      });
+    },
+  );
+
+  it("lists every type as before without type", async () => {
+    const res = await agent.get("/media");
+
+    expect(res.status).toBe(200);
+    expect(titles(res)).toEqual([
+      "Game",
+      "Series",
+      "Movie",
+      "Book three",
+      "Book planned",
+      "Book one",
+      "Book unrated",
+      "Book five",
+    ]);
+    expect(res.body).toMatchObject({
+      page: 1,
+      perPage: 20,
+      totalItems: 8,
+      totalPages: 1,
+    });
+  });
+
+  it("keeps only items that match both type and status", async () => {
+    const res = await agent.get("/media?type=book&status=completed");
+
+    expect(res.status).toBe(200);
+    expect(titles(res)).toEqual([
+      "Book three",
+      "Book one",
+      "Book unrated",
+      "Book five",
+    ]);
+    expect(res.body).toMatchObject({ totalItems: 4, totalPages: 1 });
+  });
+
+  it("sorts the filtered list by rating, unrated items last", async () => {
+    const res = await agent.get("/media?type=book&sort=rating");
+
+    expect(res.status).toBe(200);
+    expect(titles(res)).toEqual([
+      "Book five",
+      "Book three",
+      "Book one",
+      "Book planned",
+      "Book unrated",
+    ]);
+    expect(res.body).toMatchObject({ totalItems: 5, totalPages: 1 });
+  });
+
+  it.each([
+    ["desc", ["Book five", "Book three", "Book one"], ["Book unrated"]],
+    ["asc", ["Book one", "Book three", "Book five"], ["Book unrated"]],
+  ])(
+    "combines type, status, sort, order=%s, page and perPage",
+    async (order, firstPage, secondPage) => {
+      const query = `type=book&status=completed&sort=rating&order=${order}&perPage=3`;
+
+      const first = await agent.get(`/media?${query}&page=1`);
+      const second = await agent.get(`/media?${query}&page=2`);
+
+      expect(titles(first)).toEqual(firstPage);
+      expect(titles(second)).toEqual(secondPage);
+      for (const [page, res] of [first, second].entries()) {
+        expect(res.status).toBe(200);
+        expect(res.body).toMatchObject({
+          page: page + 1,
+          perPage: 3,
+          totalItems: 4,
+          totalPages: 2,
+        });
+      }
+    },
+  );
+
+  it("returns an empty page after the last one with the real totals", async () => {
+    const res = await agent.get("/media?type=book&page=3&perPage=3");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      items: [],
+      page: 3,
+      totalItems: 5,
+      totalPages: 2,
+    });
+  });
+
+  it("returns an empty list when no item matches type and status", async () => {
+    const res = await agent.get("/media?type=movie&status=planned");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      items: [],
+      totalItems: 0,
+      totalPages: 0,
+    });
+  });
+
+  it("ignores another user's items of the same type", async () => {
+    await prisma.mediaItem.deleteMany({ where: { title: "Game" } });
+
+    const res = await agent.get("/media?type=game");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      items: [],
+      totalItems: 0,
+      totalPages: 0,
+    });
+  });
+
+  it.each([
+    ["type=podcast", ["type"]],
+    ["type=", ["type"]],
+    ["type=Book", ["type"]],
+    ["type=BOOK", ["type"]],
+    ["type=%20book", ["type"]],
+    ["type=book%20", ["type"]],
+    ["type=book&type=game", ["type"]],
+    ["type=book&type=book", ["type"]],
+    ["type=book,game", ["type"]],
+    ["type=book,book", ["type"]],
+    ["type=podcast&status=done", ["type", "status"]],
+    ["type=podcast&sort=title", ["type", "sort"]],
+    ["type=podcast&order=asc", ["type", "order"]],
+    ["type=podcast&sort=title&order=asc", ["type", "sort", "order"]],
+  ])("rejects %s", async (query, keys) => {
+    const res = await agent.get(`/media?${query}`);
+    const body = res.body as ValidationErrorBody;
+
+    expect(res.status).toBe(400);
+    expect(body.message).toEqual(expect.any(String));
+    expect(Object.keys(body.errors).sort()).toEqual([...keys].sort());
+  });
+
+  it("returns 401 without a session even with an invalid type", async () => {
+    const res = await request(app).get("/media?type=podcast");
+
+    expect(res.status).toBe(401);
+  });
+
+  describe("with a stored item of an unknown type", () => {
+    beforeEach(async () => {
+      // The API cannot create such an item; SQLite stores `type` as TEXT.
+      await prisma.$executeRaw`UPDATE "MediaItem" SET "type" = 'podcast' WHERE "title" = 'Series'`;
+    });
+
+    // Current behavior, which this feature keeps: the server cannot read the
+    // item. See `specs/filter-by-type.md`, "Edge cases".
+    it("returns 500 without type, as before this feature", async () => {
+      const res = await agent.get("/media");
+
+      expect(res.status).toBe(500);
+    });
+
+    it.each([
+      [
+        "book",
+        ["Book three", "Book planned", "Book one", "Book unrated", "Book five"],
+      ],
+      ["movie", ["Movie"]],
+      ["series", []],
+      ["game", ["Game"]],
+    ])("leaves the item out with type=%s", async (type, expected) => {
+      const res = await agent.get(`/media?type=${type}`);
+
+      expect(res.status).toBe(200);
+      expect(titles(res)).toEqual(expected);
+      expect(res.body).toMatchObject({
+        totalItems: expected.length,
+        totalPages: expected.length === 0 ? 0 : 1,
+      });
+    });
+
+    it("rejects type=podcast", async () => {
+      const res = await agent.get("/media?type=podcast");
+
+      expect(res.status).toBe(400);
+      expect(res.body).toHaveProperty("errors.type");
+    });
+  });
+});
+
 describe("another user's items", () => {
   beforeEach(async () => {
     const otherAgent = request.agent(app);

@@ -211,6 +211,13 @@ paths:
         Returns one page of the user's own items, newest first.
         A page after the last one returns an empty `items` list.
 
+        `type` and `status` filter together: an item must match both. The
+        filters apply before sorting. `totalItems` counts all matching
+        items, and `totalPages` is calculated from that count and `perPage`.
+        `type` gives `400` when a value is not allowed, is empty, has another
+        letter case or spaces, or is given more than once, also as a
+        comma-separated list.
+
         With `sort=rating`, items are ordered by rating in the `order`
         direction. Items without a rating come last in both directions.
         Items with the same rating, and items without a rating, are newest
@@ -221,6 +228,12 @@ paths:
         has another letter case or is given more than once, and when `order`
         is given without `sort=rating`.
       parameters:
+        - name: type
+          in: query
+          required: false
+          description: Return only items of this type. One type per request.
+          schema:
+            $ref: "#/components/schemas/MediaType"
         - name: status
           in: query
           required: false

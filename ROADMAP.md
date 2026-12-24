@@ -1,3 +1,3 @@
 - done: API documentation: describe the API in `docs/openapi.yaml` in OpenAPI format and serve a Swagger UI page; when an endpoint changes, update the description together with the code.
 - done: Sort the media list by rating.
-- in progress: Filter the media list by type.
+- done: Filter the media list by type.
